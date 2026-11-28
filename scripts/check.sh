@@ -1,23 +1,24 @@
 #!/bin/bash
 
+# 秒级静态/契约检查，CI 的第一个 step（见 .github/workflows/ci.yml）。
+# 另三个慢检查（integration / hijack --inject / core-update --inject）由 CI
+# 单独 step 跑；本地想全跑用 scripts/check-all.sh。慢脚本逐个拉起 node 子进程，
+# 塞进这里会把日常检查拖到几十秒以上，故保持分离。
+
 set -eu
 
-node -e "const fs=require('fs'); const dir='htdocs/luci-static/resources/view/oxidns/'; for (const n of ['coresection','config','rules','geo','logs','settings','hijack','upload']) { const f=dir+n+'.js'; if (fs.existsSync(f)) new Function(fs.readFileSync(f,'utf8')); }"
+# 自动扫描 view 目录：写死文件名会在增删 view 时静默漏检（2026-11 删 overview.js
+# 就漏改过这里，白跑一轮 CI 才在 release-check 暴露）。新增 view 自动纳入。
+node -e "const fs=require('fs'); const dir='htdocs/luci-static/resources/view/oxidns/'; for (const n of fs.readdirSync(dir).filter(x=>x.endsWith('.js'))) new Function(fs.readFileSync(dir+n,'utf8'));"
 node -e "for (const f of ['root/usr/share/luci/menu.d/luci-app-oxidns.json','root/usr/share/rpcd/acl.d/luci-app-oxidns.json','root/usr/share/oxidns/targets.json']) JSON.parse(require('fs').readFileSync(f,'utf8'));"
 node <<'NODE'
 const fs = require('fs');
 
 const required = new Set();
-for (const file of [
-	'htdocs/luci-static/resources/view/oxidns/coresection.js',
-	'htdocs/luci-static/resources/view/oxidns/config.js',
-	'htdocs/luci-static/resources/view/oxidns/rules.js',
-	'htdocs/luci-static/resources/view/oxidns/geo.js',
-	'htdocs/luci-static/resources/view/oxidns/logs.js',
-	'htdocs/luci-static/resources/view/oxidns/settings.js',
-	'htdocs/luci-static/resources/view/oxidns/hijack.js',
-]) {
-	const source = fs.readFileSync(file, 'utf8');
+// 扫描全部 view JS，不写死文件名 —— 新增 view 的文案自动纳入检查。
+const viewDir = 'htdocs/luci-static/resources/view/oxidns/';
+for (const name of fs.readdirSync(viewDir).filter((n) => n.endsWith('.js'))) {
+	const source = fs.readFileSync(viewDir + name, 'utf8');
 	const re = /_\(\s*(['"])((?:\\.|[^\\])*?)\1\s*\)/g;
 	let match;
 	while ((match = re.exec(source)))
@@ -154,7 +155,7 @@ node scripts/page-merge-render.mjs
 # CodeMirror 主题：CSS 被加载、token 全覆盖、对比度达标、深色判定正确
 node scripts/cm-theme-check.mjs
 
-for script in scripts/po2lmo.mjs scripts/strip-tar-eof.mjs scripts/write-apk-data-tar.mjs scripts/write-ar-archive.mjs scripts/check-rule-args.mjs scripts/rules-ui-check.mjs scripts/cm-theme-check.mjs scripts/page-merge-check.mjs scripts/page-merge-render.mjs; do
+for script in scripts/*.mjs; do
 	node --check "$script"
 done
 node scripts/po2lmo.mjs po/zh_Hans/oxidns.po "${TMPDIR:-/tmp}/oxidns.zh-cn.lmo"
