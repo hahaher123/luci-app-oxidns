@@ -240,6 +240,55 @@ for (const label of [ 'DNS Hijack', 'Enable DNS hijack', 'Apply' ]) {
 		failures.push(`hijack 页缺少文案: ${label}`);
 }
 
+/* 8) 基础设置页（默认模板/自定义切换）渲染契约 */
+const defaultsView = loadView('defaults.js', {});
+
+/* default 模式：参数区可见，自定义提示隐藏 */
+const defTree = defaultsView.render({
+	config_mode: 'default', listen_port: '5335', api_port: '9199',
+	concurrent: '2', cache_size: '8192', local_dns: '223.5.5.5',
+	remote_dns: 'tls://8.8.8.8', log_level: 'info',
+	response_selection: 'balanced', cache_enabled: 1, adblock: 1,
+	rules: { whitelist: 1, blocklist: 1 }, geo: { geosite: 1 },
+	rendered: { exists: false }
+});
+const defIds = ids(defTree);
+
+for (const id of [ 'oxidns-def-section', 'oxidns-def-mode-default',
+	'oxidns-def-mode-custom', 'oxidns-def-params', 'oxidns-def-custom-hint',
+	'oxidns-def-listen-port', 'oxidns-def-api-port', 'oxidns-def-concurrent',
+	'oxidns-def-selection', 'oxidns-def-cache-enabled', 'oxidns-def-cache-size',
+	'oxidns-def-adblock', 'oxidns-def-log-level', 'oxidns-def-local-dns',
+	'oxidns-def-remote-dns', 'oxidns-def-rules', 'oxidns-def-geo',
+	'oxidns-def-rendered', 'oxidns-def-apply', 'oxidns-def-status' ]) {
+	if (!defIds.includes(id))
+		failures.push(`defaults 页渲染结果缺少 id: ${id}`);
+}
+
+const paramsNode = find(defTree, (n) => n.attrs && n.attrs.id === 'oxidns-def-params');
+const hintNode = find(defTree, (n) => n.attrs && n.attrs.id === 'oxidns-def-custom-hint');
+
+if (!paramsNode || paramsNode.attrs.style !== 'display: block;')
+	failures.push('default 模式下参数区初始不可见（期望 display: block）');
+if (!hintNode || hintNode.attrs.style.indexOf('display: none') < 0)
+	failures.push('default 模式下自定义提示不该显示');
+
+/* custom 模式：参数区隐藏，提示可见，且模式单选正确 */
+const customTree = defaultsView.render({
+	config_mode: 'custom', listen_port: '5335', api_port: '9199',
+	concurrent: '2', cache_size: '8192'
+});
+const customParams = find(customTree, (n) => n.attrs && n.attrs.id === 'oxidns-def-params');
+const customHint = find(customTree, (n) => n.attrs && n.attrs.id === 'oxidns-def-custom-hint');
+const customRadio = find(customTree, (n) => n.attrs && n.attrs.id === 'oxidns-def-mode-custom');
+
+if (!customParams || customParams.attrs.style !== 'display: none;')
+	failures.push('custom 模式下参数区应初始隐藏（首屏不能闪现参数表单）');
+if (!customHint || customHint.attrs.style.indexOf('display: block') < 0)
+	failures.push('custom 模式下应显示自定义配置提示');
+if (!customRadio || customRadio.attrs.checked !== 'checked')
+	failures.push('custom 模式下单选框未选中 custom');
+
 /* ------------------------------------------------------------- 输出 */
 
 console.log('内核/设置页面渲染检查');

@@ -13,7 +13,8 @@
 					"logs_recent",
 					"hijack_get",
 					"geo_get",
-					"geo_progress"
+					"geo_progress",
+					"defaults_get"
 				]
 			}
 		},
@@ -38,7 +39,8 @@
 					"hijack_save",
 					"geo_save",
 					"geo_reset",
-					"geo_download"
+					"geo_download",
+						"defaults_save"
 				]
 			}
 		}

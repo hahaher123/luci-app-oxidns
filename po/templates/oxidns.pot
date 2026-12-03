@@ -611,3 +611,132 @@ msgstr ""
 
 msgid "Redirect LAN DNS requests on port 53 (TCP and UDP, IPv4 and IPv6) to the local OxiDNS DNS listener."
 msgstr ""
+
+msgid "Basic Settings"
+msgstr ""
+
+msgid "Choose between a managed default config rendered from the parameters below, or your own config file. In custom mode the config file is edited on the Configuration page and these parameters are ignored."
+msgstr ""
+
+msgid "Config source"
+msgstr ""
+
+msgid "Default template (rendered from the parameters below)"
+msgstr ""
+
+msgid "Custom config file (/etc/oxidns/config.yaml)"
+msgstr ""
+
+msgid "Custom mode: edit /etc/oxidns/config.yaml on the Configuration page. The parameters below are not used."
+msgstr ""
+
+msgid "Listener"
+msgstr ""
+
+msgid "DNS listen port"
+msgstr ""
+
+msgid "API port"
+msgstr ""
+
+msgid "Upstream servers"
+msgstr ""
+
+msgid "One or more servers separated by spaces or newlines. Supported: IP, udp://host:port, tls://host, https://host:port. Bare IPv6 addresses are wrapped automatically."
+msgstr ""
+
+msgid "Local (domestic) upstreams"
+msgstr ""
+
+msgid "Remote (foreign) upstreams"
+msgstr ""
+
+msgid "Resolution"
+msgstr ""
+
+msgid "Concurrent queries"
+msgstr ""
+
+msgid "Response selection"
+msgstr ""
+
+msgid "Cache"
+msgstr ""
+
+msgid "Enable DNS cache"
+msgstr ""
+
+msgid "Cache size (entries)"
+msgstr ""
+
+msgid "Filtering"
+msgstr ""
+
+msgid "Enable ad blocking (blocklist)"
+msgstr ""
+
+msgid "Logging"
+msgstr ""
+
+msgid "Log level"
+msgstr ""
+
+msgid "Resources used by the default template"
+msgstr ""
+
+msgid "Rule files"
+msgstr ""
+
+msgid "Geo data"
+msgstr ""
+
+msgid "Rendered config"
+msgstr ""
+
+msgid "not rendered yet"
+msgstr ""
+
+msgid "Save & Apply"
+msgstr ""
+
+msgid "Validating and applying DNS settings..."
+msgstr ""
+
+msgid "Settings applied with the rendered config; the service has been restarted."
+msgstr ""
+
+msgid "Settings applied with the rendered config. Start the service to load it."
+msgstr ""
+
+msgid "Custom config mode saved. The config file itself is managed on the Configuration page."
+msgstr ""
+
+msgid "Failed to apply settings"
+msgstr ""
+
+msgid "Listen port must be a number between 1 and 65535."
+msgstr ""
+
+msgid "API port must be a number between 1 and 65535."
+msgstr ""
+
+msgid "Concurrent queries must be a number between 1 and 32."
+msgstr ""
+
+msgid "Cache size must be a number between 64 and 1048576 (entries)."
+msgstr ""
+
+msgid "Specify at least one local (domestic) DNS upstream."
+msgstr ""
+
+msgid "Specify at least one remote (foreign) DNS upstream."
+msgstr ""
+
+msgid "Config mode"
+msgstr ""
+
+msgid "default template"
+msgstr ""
+
+msgid "custom config"
+msgstr ""

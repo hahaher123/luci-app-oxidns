@@ -158,9 +158,12 @@ node scripts/cm-theme-check.mjs
 for script in scripts/*.mjs; do
 	node --check "$script"
 done
-node scripts/po2lmo.mjs po/zh_Hans/oxidns.po "${TMPDIR:-/tmp}/oxidns.zh-cn.lmo"
-test -s "${TMPDIR:-/tmp}/oxidns.zh-cn.lmo"
-rm -f "${TMPDIR:-/tmp}/oxidns.zh-cn.lmo"
+# lmo 产物放工作区 tmp/：沙箱 shim 拒绝对 %TMP%（盘符路径）执行 rm，
+# 写工作区内可正常删除；CI Linux 下同样成立。
+mkdir -p tmp
+node scripts/po2lmo.mjs po/zh_Hans/oxidns.po tmp/oxidns.zh-cn.lmo
+test -s tmp/oxidns.zh-cn.lmo
+rm -f tmp/oxidns.zh-cn.lmo
 if command -v msgfmt >/dev/null 2>&1; then
 	msgfmt --check po/zh_Hans/oxidns.po -o /dev/null
 fi
@@ -207,3 +210,9 @@ if grep -q 'stat -c %a' root/usr/libexec/rpcd/luci.oxidns; then
 	echo 'luci.oxidns 里不能用 stat -c %a 取权限位（25.12 的 busybox 没有 stat applet），用 file_mode_octal' >&2
 	exit 1
 fi
+
+# 默认模板渲染回归（gen-default-config.sh + YAML 结构断言，秒级）
+node scripts/defaults-check.mjs
+
+# rpcd defaults_get/defaults_save 契约（uci/jsonfilter/oxidns 全桩，秒级）
+bash scripts/defaults-rpc-check.sh

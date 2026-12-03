@@ -7,6 +7,11 @@ STOP=10
 PROG="/usr/bin/oxidns"
 DEFAULT_CONFIG_PATH="/etc/oxidns/config.yaml"
 DEFAULT_WORKING_DIR="/var/lib/oxidns"
+# 默认配置模板渲染脚本与产物落点。产物放 /var/etc（tmpfs，仿 mosdns 的
+# /var/etc/mosdns.json 惯例）：每次启动重渲染，重启即失效，不占 ROM。
+GEN_SCRIPT="/usr/libexec/oxidns/gen-default-config.sh"
+RENDERED_CONFIG_DIR="/var/etc/oxidns"
+RENDERED_CONFIG="$RENDERED_CONFIG_DIR/config.yaml"
 
 # 命名注意：不要用 info()/start()/stop()/status() 这类名字。
 # rc.common 在 source 本脚本之后还会定义自己的 info()（/etc/init.d/xxx info 用于
@@ -37,6 +42,54 @@ load_oxidns_settings() {
 	config_load oxidns
 	config_get CONFIG_PATH main config_path "$DEFAULT_CONFIG_PATH"
 	config_get WORKING_DIR main working_dir "$DEFAULT_WORKING_DIR"
+	# 配置模式：custom = 用户自管 config.yaml（默认，升级零影响）；
+	#           default = LuCI 参数化模板，生效配置是渲染产物 RENDERED_CONFIG。
+	config_get CONFIG_MODE main config_mode "custom"
+	case "$CONFIG_MODE" in
+		default) EFFECTIVE_CONFIG="$RENDERED_CONFIG" ;;
+		*) CONFIG_MODE="custom"; EFFECTIVE_CONFIG="$CONFIG_PATH" ;;
+	esac
+}
+
+# default 模式：从 UCI 参数重渲染配置，oxidns check 通过后原子落盘。
+# 渲染失败不覆盖现有产物 —— 正在跑的实例重启后仍能用旧产物拉起。
+render_default_config() {
+	if [ ! -x "$GEN_SCRIPT" ]; then
+		oerr "generator missing or not executable: $GEN_SCRIPT"
+		ohint "reinstall the package: apk fix luci-app-oxidns"
+		return 1
+	fi
+	if [ ! -x "$PROG" ]; then
+		oerr "cannot validate rendered config: oxidns binary missing"
+		return 1
+	fi
+
+	local tmp_out tmp_err
+	tmp_out=$(mktemp "$RENDERED_CONFIG_DIR/config.tmp.XXXXXX") || {
+		oerr "cannot create temp file in $RENDERED_CONFIG_DIR"
+		return 1
+	}
+	tmp_err=$(mktemp "$RENDERED_CONFIG_DIR/gen-err.XXXXXX")
+
+	if ! "$GEN_SCRIPT" > "$tmp_out" 2> "$tmp_err"; then
+		oerr "config generation failed:"
+		sed 's/^/    /' "$tmp_err" >&2
+		rm -f "$tmp_out" "$tmp_err"
+		return 1
+	fi
+	rm -f "$tmp_err"
+
+	local check_out
+	if ! check_out=$("$PROG" check -c "$tmp_out" -d "$WORKING_DIR" 2>&1); then
+		oerr "rendered config failed validation:"
+		printf '%s\n' "$check_out" | sed 's/^/    /' >&2
+		rm -f "$tmp_out"
+		return 1
+	fi
+
+	mkdir -p "$RENDERED_CONFIG_DIR"
+	mv "$tmp_out" "$RENDERED_CONFIG"
+	return 0
 }
 
 # 启动前逐项检查：二进制、配置文件、工作目录、配置内容。
@@ -51,13 +104,17 @@ oxidns_preflight() {
 		rc=1
 	fi
 
-	if [ ! -e "$CONFIG_PATH" ]; then
-		oerr "config not found: $CONFIG_PATH"
-		ohint "check the UCI setting: uci get oxidns.main.config_path"
+	if [ ! -e "$EFFECTIVE_CONFIG" ]; then
+		oerr "config not found: $EFFECTIVE_CONFIG"
+		if [ "$CONFIG_MODE" = "default" ]; then
+			ohint "rendering failed earlier? try: service oxidns restart"
+		else
+			ohint "check the UCI setting: uci get oxidns.main.config_path"
+		fi
 		rc=1
-	elif [ ! -r "$CONFIG_PATH" ]; then
-		oerr "config not readable: $CONFIG_PATH"
-		ohint "expected owner root:root mode 644; check: ls -l $CONFIG_PATH"
+	elif [ ! -r "$EFFECTIVE_CONFIG" ]; then
+		oerr "config not readable: $EFFECTIVE_CONFIG"
+		ohint "expected owner root:root mode 644; check: ls -l $EFFECTIVE_CONFIG"
 		rc=1
 	fi
 
@@ -70,11 +127,11 @@ oxidns_preflight() {
 	[ "$rc" -eq 0 ] || return 1
 
 	local out
-	if ! out=$("$PROG" check --config "$CONFIG_PATH" 2>&1); then
-		oerr "config validation failed: $CONFIG_PATH"
+	if ! out=$("$PROG" check --config "$EFFECTIVE_CONFIG" 2>&1); then
+		oerr "config validation failed: $EFFECTIVE_CONFIG"
 		printf '%s\n' "$out" | sed 's/^/    /' >&2
-		ohint "reproduce with: $PROG check --config $CONFIG_PATH"
-		ohint "a known-good copy may exist under /root/dns-change-backup-*/"
+		ohint "reproduce with: $PROG check --config $EFFECTIVE_CONFIG"
+		ohint "a known-good copy may exist under $WORKING_DIR/config-backups/"
 		return 1
 	fi
 
@@ -83,7 +140,18 @@ oxidns_preflight() {
 
 start_service() {
 	load_oxidns_settings
-	omsg "starting (config=$CONFIG_PATH dir=$WORKING_DIR)"
+
+	# default 模式：启动前重渲染（UCI 是唯一事实源），校验不过就不拉进程
+	if [ "$CONFIG_MODE" = "default" ]; then
+		mkdir -p "$RENDERED_CONFIG_DIR"
+		if ! render_default_config; then
+			START_FAILED=1
+			oerr "start aborted (config_mode=$CONFIG_MODE), nothing was launched"
+			return 1
+		fi
+	fi
+
+	omsg "starting (mode=$CONFIG_MODE config=$EFFECTIVE_CONFIG dir=$WORKING_DIR)"
 
 	if ! oxidns_preflight; then
 		START_FAILED=1
@@ -99,7 +167,7 @@ start_service() {
 	fi
 
 	procd_open_instance
-	procd_set_param command "$PROG" start -c "$CONFIG_PATH" -d "$WORKING_DIR"
+	procd_set_param command "$PROG" start -c "$EFFECTIVE_CONFIG" -d "$WORKING_DIR"
 	procd_set_param respawn 3600 5 5
 	procd_set_param stdout 1
 	procd_set_param stderr 1
@@ -149,6 +217,17 @@ reload_service() {
 		ohint "start it first: service oxidns start"
 		return 1
 	fi
+
+	# default 模式：重渲染后再发 reload 信号；渲染失败保持旧配置继续服务
+	load_oxidns_settings
+	if [ "$CONFIG_MODE" = "default" ]; then
+		mkdir -p "$RENDERED_CONFIG_DIR"
+		if ! render_default_config; then
+			oerr "reload aborted: rendering failed, old config stays active"
+			return 1
+		fi
+	fi
+
 	procd_send_signal oxidns
 	omsg "reload signal sent (pid $(main_pid))"
 }
@@ -163,6 +242,7 @@ EXTRA_HELP="	diag	Print runtime diagnostics (binary, config, pid, listeners, las
 diag() {
 	load_oxidns_settings
 	echo "== oxidns diagnostics =="
+	echo "mode        : $CONFIG_MODE ($( [ "$CONFIG_MODE" = "default" ] && echo 'generated from UCI, edit via LuCI DNS Settings' || echo "custom file: $CONFIG_PATH" ))"
 
 	if [ -x "$PROG" ]; then
 		echo "binary      : $PROG (ok)"
@@ -170,10 +250,10 @@ diag() {
 		echo "binary      : $PROG (MISSING / not executable)"
 	fi
 
-	if [ -r "$CONFIG_PATH" ]; then
-		echo "config      : $CONFIG_PATH (readable, $(wc -l < "$CONFIG_PATH") lines)"
+	if [ -r "$EFFECTIVE_CONFIG" ]; then
+		echo "config      : $EFFECTIVE_CONFIG (readable, $(wc -l < "$EFFECTIVE_CONFIG") lines)"
 	else
-		echo "config      : $CONFIG_PATH (MISSING / unreadable)"
+		echo "config      : $EFFECTIVE_CONFIG (MISSING / unreadable)"
 	fi
 
 	if [ -w "$WORKING_DIR" ]; then
@@ -188,8 +268,8 @@ diag() {
 		echo "  (no matching UDP listener)"
 
 	echo "config check:"
-	if [ -r "$CONFIG_PATH" ]; then
-		"$PROG" check --config "$CONFIG_PATH" 2>&1 | sed 's/^/  /'
+	if [ -r "$EFFECTIVE_CONFIG" ]; then
+		"$PROG" check --config "$EFFECTIVE_CONFIG" 2>&1 | sed 's/^/  /'
 	else
 		echo "  skipped (config unreadable)"
 	fi

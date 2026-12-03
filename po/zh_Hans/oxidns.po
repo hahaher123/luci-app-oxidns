@@ -620,3 +620,132 @@ msgstr "在同一页面管理 OxiDNS 内核、服务、配置与日志。"
 
 msgid "Redirect LAN DNS requests on port 53 (TCP and UDP, IPv4 and IPv6) to the local OxiDNS DNS listener."
 msgstr "把局域网发往 53 端口的 DNS 请求（TCP/UDP、IPv4/IPv6）重定向到本机 OxiDNS DNS 监听端口。"
+
+msgid "Basic Settings"
+msgstr "基础设置"
+
+msgid "Choose between a managed default config rendered from the parameters below, or your own config file. In custom mode the config file is edited on the Configuration page and these parameters are ignored."
+msgstr "选择由下方参数渲染的默认配置模板，或使用自己的配置文件。自定义模式下配置文件在「配置修改」页编辑，下方参数不生效。"
+
+msgid "Config source"
+msgstr "配置来源"
+
+msgid "Default template (rendered from the parameters below)"
+msgstr "默认模板（由下方参数渲染生成）"
+
+msgid "Custom config file (/etc/oxidns/config.yaml)"
+msgstr "自定义配置文件（/etc/oxidns/config.yaml）"
+
+msgid "Custom mode: edit /etc/oxidns/config.yaml on the Configuration page. The parameters below are not used."
+msgstr "自定义模式：请在「配置修改」页编辑 /etc/oxidns/config.yaml，下方参数不生效。"
+
+msgid "Listener"
+msgstr "监听"
+
+msgid "DNS listen port"
+msgstr "DNS 监听端口"
+
+msgid "API port"
+msgstr "API 端口"
+
+msgid "Upstream servers"
+msgstr "上游服务器"
+
+msgid "One or more servers separated by spaces or newlines. Supported: IP, udp://host:port, tls://host, https://host:port. Bare IPv6 addresses are wrapped automatically."
+msgstr "一个或多个服务器，用空格或换行分隔。支持：IP、udp://host:port、tls://host、https://host:port。裸 IPv6 地址会自动加方括号。"
+
+msgid "Local (domestic) upstreams"
+msgstr "本地（国内）上游"
+
+msgid "Remote (foreign) upstreams"
+msgstr "远端（国外）上游"
+
+msgid "Resolution"
+msgstr "解析"
+
+msgid "Concurrent queries"
+msgstr "并发查询数"
+
+msgid "Response selection"
+msgstr "响应选择策略"
+
+msgid "Cache"
+msgstr "缓存"
+
+msgid "Enable DNS cache"
+msgstr "启用 DNS 缓存"
+
+msgid "Cache size (entries)"
+msgstr "缓存条目数"
+
+msgid "Filtering"
+msgstr "过滤"
+
+msgid "Enable ad blocking (blocklist)"
+msgstr "启用广告拦截（blocklist）"
+
+msgid "Logging"
+msgstr "日志"
+
+msgid "Log level"
+msgstr "日志级别"
+
+msgid "Resources used by the default template"
+msgstr "默认模板使用的资源"
+
+msgid "Rule files"
+msgstr "规则文件"
+
+msgid "Geo data"
+msgstr "Geo 数据"
+
+msgid "Rendered config"
+msgstr "渲染产物配置"
+
+msgid "not rendered yet"
+msgstr "尚未渲染"
+
+msgid "Save & Apply"
+msgstr "保存并应用"
+
+msgid "Validating and applying DNS settings..."
+msgstr "正在校验并应用 DNS 设置..."
+
+msgid "Settings applied with the rendered config; the service has been restarted."
+msgstr "设置已应用并生成渲染配置，服务已重启。"
+
+msgid "Settings applied with the rendered config. Start the service to load it."
+msgstr "设置已应用并生成渲染配置，启动服务后生效。"
+
+msgid "Custom config mode saved. The config file itself is managed on the Configuration page."
+msgstr "已保存自定义配置模式。配置文件本身请在「配置修改」页管理。"
+
+msgid "Failed to apply settings"
+msgstr "应用设置失败"
+
+msgid "Listen port must be a number between 1 and 65535."
+msgstr "监听端口必须是 1-65535 的数字。"
+
+msgid "API port must be a number between 1 and 65535."
+msgstr "API 端口必须是 1-65535 的数字。"
+
+msgid "Concurrent queries must be a number between 1 and 32."
+msgstr "并发查询数必须是 1-32 的数字。"
+
+msgid "Cache size must be a number between 64 and 1048576 (entries)."
+msgstr "缓存条目数必须是 64-1048576 的数字。"
+
+msgid "Specify at least one local (domestic) DNS upstream."
+msgstr "请至少填写一个本地（国内）DNS 上游。"
+
+msgid "Specify at least one remote (foreign) DNS upstream."
+msgstr "请至少填写一个远端（国外）DNS 上游。"
+
+msgid "Config mode"
+msgstr "配置模式"
+
+msgid "default template"
+msgstr "默认模板"
+
+msgid "custom config"
+msgstr "自定义配置"

@@ -499,9 +499,18 @@ function saveSettings() {
 
 /* ------------------------------------------------------------ 区块渲染 */
 
+// 当前配置来源：default=渲染的默认模板（/var/etc/oxidns/config.yaml），
+// custom=用户自己的 config.yaml（缺省，行为与旧版一致）
+function configModeText(status) {
+	if (status.config_mode === 'default')
+		return E('span', { 'class': 'label label-info' }, _('default template'));
+	return E('span', { 'class': 'label label-default' }, _('custom config'));
+}
+
 function overviewRows(status) {
 	var rows = [
 		renderRow(_('LuCI backend'), backendStatusBadge(status), 'oxidns-backend-status'),
+		renderRow(_('Config mode'), configModeText(status), 'oxidns-config-mode'),
 		renderRow(_('Start on boot'), boolText(status.service_status && status.service_status.enabled), 'oxidns-service-enabled'),
 		renderRow(_('WebUI'), webuiEntry(status), 'oxidns-webui')
 	];

@@ -36,6 +36,24 @@ const settingsNode = menu['admin/services/oxidns/settings'];
 const coreNode = menu['admin/services/oxidns/core'];
 const overviewNode = menu['admin/services/oxidns/overview'];
 const hijackNode = menu['admin/services/oxidns/hijack'];
+const defaultsNode = menu['admin/services/oxidns/defaults'];
+
+if (coreNode)
+	bad('menu.d 里仍存在 admin/services/oxidns/core（内核页应已并入设置页）');
+
+if (overviewNode)
+	bad('menu.d 里仍存在 admin/services/oxidns/overview（概览页应已并入设置页）');
+
+if (!defaultsNode)
+	bad('menu.d 缺少 admin/services/oxidns/defaults（基础设置页应独立成页）');
+else {
+	if (defaultsNode.title !== 'Basic Settings')
+		bad(`defaults 菜单标题是「${defaultsNode.title}」，期望「Basic Settings」`);
+	if (!defaultsNode.action || defaultsNode.action.path !== 'oxidns/defaults')
+		bad('defaults 菜单 action 不是 view:oxidns/defaults');
+	if (defaultsNode.order !== 5)
+		bad(`defaults 菜单 order 是 ${defaultsNode.order}，期望 5（基础设置是首个页面）`);
+}
 
 if (coreNode)
 	bad('menu.d 里仍存在 admin/services/oxidns/core（内核页应已并入设置页）');
@@ -67,7 +85,7 @@ else {
 		bad('settings 菜单 action 不是 view:oxidns/settings');
 
 	if (!failures.length)
-		ok('菜单已合并为单入口（Core & Settings / order 10，DNS Hijack / order 20）');
+		ok('菜单顺序：Basic Settings(5) → Core & Settings(10) → DNS Hijack(20)');
 }
 
 /* ------------------------------------------------------------ 视图文件 */

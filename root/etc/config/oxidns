@@ -5,3 +5,19 @@ config settings 'main'
 	option working_dir '/var/lib/oxidns'
 	option github_token ''
 	option download_proxy ''
+	# 配置模式：custom = 使用 config_path 指向的自管 YAML（LuCI Configuration 页编辑）；
+	#           default = 使用下方参数渲染的模板，产物为 /var/etc/oxidns/config.yaml。
+	# 缺省 custom：升级到本版本的老用户保持现有配置文件原样生效。
+	option config_mode 'custom'
+	# 以下参数仅在 config_mode=default 时生效（LuCI: DNS Settings 页编辑）。
+	option listen_port '5335'
+	option log_level 'info'
+	list local_dns '223.5.5.5'
+	list local_dns '119.29.29.29'
+	list remote_dns 'tls://8.8.8.8'
+	option concurrent '2'
+	option response_selection 'balanced'
+	option cache_enabled '1'
+	option cache_size '8192'
+	option adblock '1'
+	option api_port '9199'

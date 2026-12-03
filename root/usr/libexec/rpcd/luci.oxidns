@@ -4,7 +4,7 @@ set -eu
 
 UCI_PACKAGE="oxidns"
 UCI_SECTION="main"
-OXIDNS_BIN="/usr/bin/oxidns"
+OXIDNS_BIN="${OXIDNS_RPC_BIN:-/usr/bin/oxidns}"
 WEBUI_DIR="/usr/share/oxidns/webui"
 TARGETS_FILE="${OXIDNS_TARGETS_FILE:-/usr/share/oxidns/targets.json}"
 DEFAULT_CONFIG_PATH="/etc/oxidns/config.yaml"
@@ -311,6 +311,13 @@ load_settings() {
 	WORKING_DIR="$(uci_get working_dir "$DEFAULT_WORKING_DIR")"
 	RULES_DIR="$(uci_get rules_dir "$DEFAULT_RULES_DIR")"
 	CORE_REPOSITORY="$(uci_get core_repository "$DEFAULT_CORE_REPOSITORY")"
+	# 配置模式：custom = 用户自管 config.yaml（缺省，升级零影响）；
+	#           default = LuCI 参数化模板，生效配置是 /var/etc/oxidns/config.yaml 渲染产物。
+	CONFIG_MODE="$(uci_get config_mode "custom")"
+	case "$CONFIG_MODE" in
+		default | custom) ;;
+		*) CONFIG_MODE="custom" ;;
+	esac
 	CORE_BUNDLE="$(uci_get core_bundle "$DEFAULT_CORE_BUNDLE")"
 	DOWNLOAD_PROXY="$(uci_get download_proxy '')"
 	GITHUB_TOKEN="$(uci_get github_token '')"
@@ -656,6 +663,8 @@ emit_status() {
 	json_string "$SERVICE_NAME"
 	printf ',"config_path":'
 	json_string "$CONFIG_PATH"
+	printf ',"config_mode":'
+	json_string "$CONFIG_MODE"
 	printf ',"working_dir":'
 	json_string "$WORKING_DIR"
 	printf ',"service_status":{"running":'
@@ -772,6 +781,9 @@ emit_config_read() {
 	json_string "$CONFIG_PATH"
 	printf ',"mtime":'
 	json_string "$(stat_mtime "$CONFIG_PATH")"
+	# 模式提示用：default 模式下这份文件不生效（生效的是渲染产物），前端据此出警告
+	printf ',"config_mode":'
+	json_string "$CONFIG_MODE"
 	printf ',"content":'
 	json_file_string "$CONFIG_PATH"
 	printf '}\n'
@@ -1624,6 +1636,333 @@ emit_config_save() {
 	json_string "$RESTART_STATUS"
 	printf ',"message":'
 	json_string "$MESSAGE"
+	printf '}\n'
+}
+
+# ===== 默认配置模板（config_mode=default）=====
+#
+# 生效配置是 /var/etc/oxidns/config.yaml —— gen-default-config.sh 从 UCI 渲染。
+# defaults_get 返回参数与外部资源（rules 文件 / geo dat）可用性，供 LuCI 表单
+# 回显和降级提示；defaults_save 校验后写 UCI，渲染 + oxidns check 通过才落盘。
+
+# 离线测试覆盖点（与 OXIDNS_RPC_TMPDIR 同一模式）；生产环境不设置即用内置路径
+GEN_SCRIPT="${OXIDNS_RPC_GEN_SCRIPT:-/usr/libexec/oxidns/gen-default-config.sh}"
+RENDERED_CONFIG_DIR="${OXIDNS_RPC_RENDERED_DIR:-/var/etc/oxidns}"
+RENDERED_CONFIG="$RENDERED_CONFIG_DIR/config.yaml"
+
+dns_config_rule_state() {
+	# 输出 1/0：rules 文件存在且非空（gen 渲染分支的开关与此一致）
+	if [ -s "$1" ]; then
+		printf '1'
+	else
+		printf '0'
+	fi
+}
+
+valid_dns_addr() {
+	case "$1" in
+		'' | *[!A-Za-z0-9._+@?=\:/\[\]-]*) return 1 ;;
+	esac
+	return 0
+}
+
+valid_log_level_value() {
+	case "$1" in
+		debug | info | warn | error) return 0 ;;
+	esac
+	return 1
+}
+
+valid_response_selection_value() {
+	case "$1" in
+		fastest | balanced | prefer_positive | consensus) return 0 ;;
+	esac
+	return 1
+}
+
+valid_uint_value() {
+	case "$1" in
+		'' | *[!0-9]*) return 1 ;;
+	esac
+	return 0
+}
+
+emit_defaults_get() {
+	if ! command -v uci >/dev/null 2>&1; then
+		json_error "uci_unavailable" "uci command not found"
+		return 1
+	fi
+	load_settings
+	RULES_EFF="$(rules_dir_path)"
+	GEO_EFF="$(uci_get geo_dir "")"
+	[ -n "$GEO_EFF" ] || GEO_EFF="$DEFAULT_GEO_DIR"
+
+	printf '{"ok":true,'
+	json_field_string config_mode "$CONFIG_MODE"
+	printf ','
+	json_field_string listen_port "$(uci_get listen_port 5335)"
+	printf ','
+	json_field_string log_level "$(uci_get log_level info)"
+	printf ','
+	json_field_string local_dns "$(uci_get local_dns "")"
+	printf ','
+	json_field_string remote_dns "$(uci_get remote_dns "")"
+	printf ','
+	json_field_string concurrent "$(uci_get concurrent 2)"
+	printf ','
+	json_field_string response_selection "$(uci_get response_selection balanced)"
+	printf ',"cache_enabled":'
+	json_bool "$(uci_get cache_enabled 1)"
+	printf ',"cache_size":'
+	json_string "$(uci_get cache_size 8192)"
+	printf ',"adblock":'
+	json_bool "$(uci_get adblock 1)"
+	printf ','
+	json_field_string api_port "$(uci_get api_port 9199)"
+
+	# 外部资源可用性（渲染分支的降级提示依据）
+	printf ',"rules":{"whitelist":'
+	json_bool "$(dns_config_rule_state "$RULES_EFF/whitelist.txt")"
+	printf ',"blocklist":'
+	json_bool "$(dns_config_rule_state "$RULES_EFF/blocklist.txt")"
+	printf ',"greylist":'
+	json_bool "$(dns_config_rule_state "$RULES_EFF/greylist.txt")"
+	printf ',"hosts":'
+	json_bool "$(dns_config_rule_state "$RULES_EFF/hosts.txt")"
+	printf ',"redirect":'
+	json_bool "$(dns_config_rule_state "$RULES_EFF/redirect.txt")"
+	printf '},"geo":{"dir":'
+	json_string "$GEO_EFF"
+	printf ',"geosite":'
+	json_bool "$(dns_config_rule_state "$GEO_EFF/geosite.dat")"
+	printf ',"geoip":'
+	json_bool "$(dns_config_rule_state "$GEO_EFF/geoip.dat")"
+	printf '},"service_running":'
+	json_bool "$(service_running && printf 1 || printf 0)"
+	printf ',"rendered":{"path":'
+	json_string "$RENDERED_CONFIG"
+	printf ',"mtime":'
+	json_string "$(stat_mtime "$RENDERED_CONFIG" 2>/dev/null || printf '')"
+	printf ',"exists":'
+	if [ -e "$RENDERED_CONFIG" ]; then json_bool 1; else json_bool 0; fi
+	printf '}}\n'
+}
+
+defaults_uci_write() {
+	# 输入已全部校验通过；逐项写 UCI。列表先删后加（uci add_list 不会覆盖旧项）。
+	KEY="$1"
+	VALUE="$2"
+	uci -q set "oxidns.main.$KEY=$VALUE"
+}
+
+defaults_uci_list_write() {
+	KEY="$1"
+	VALUES="$2"
+	uci -q delete "oxidns.main.$KEY" 2>/dev/null || true
+	for v in $VALUES; do
+		uci -q add_list "oxidns.main.$KEY=$v" || return 1
+	done
+	return 0
+}
+
+	emit_defaults_save() {
+	INPUT="$(cat)"
+	if ! command -v uci >/dev/null 2>&1; then
+		json_error "uci_unavailable" "uci command not found"
+		return 1
+	fi
+	load_settings
+	# 保存前的盘上模式，用于决定是否需要重启服务（模式切换必须重启）
+	OLD_CONFIG_MODE="$CONFIG_MODE"
+
+	MODE="$(settings_value config_mode "$INPUT")" || {
+		json_error "invalid_config_mode" "config_mode must be a single-line value"
+		return 1
+	}
+	case "$MODE" in
+		default | custom) ;;
+		*)
+			json_error "invalid_config_mode" "config_mode must be default or custom"
+			return 1
+			;;
+	esac
+
+	LISTEN_PORT="$(settings_value listen_port "$INPUT")" || {
+		json_error "invalid_listen_port" "listen_port must be a single-line value"
+		return 1
+	}
+	if ! valid_uint_value "$LISTEN_PORT" || [ "$LISTEN_PORT" -lt 1 ] 2>/dev/null || [ "$LISTEN_PORT" -gt 65535 ] 2>/dev/null; then
+		json_error "invalid_listen_port" "listen_port must be a number between 1 and 65535"
+		return 1
+	fi
+
+	LOG_LEVEL="$(settings_value log_level "$INPUT")" || {
+		json_error "invalid_log_level" "log_level must be a single-line value"
+		return 1
+	}
+	valid_log_level_value "$LOG_LEVEL" || {
+		json_error "invalid_log_level" "log_level must be debug, info, warn or error"
+		return 1
+	}
+
+	LOCAL_DNS="$(settings_value local_dns "$INPUT")" || {
+		json_error "invalid_local_dns" "local_dns must be a single space-separated line"
+		return 1
+	}
+	for addr in $LOCAL_DNS; do
+		valid_dns_addr "$addr" || {
+			json_error "invalid_local_dns" "local_dns contains an unsupported character: $addr"
+			return 1
+		}
+	done
+	REMOTE_DNS="$(settings_value remote_dns "$INPUT")" || {
+		json_error "invalid_remote_dns" "remote_dns must be a single space-separated line"
+		return 1
+	}
+	for addr in $REMOTE_DNS; do
+		valid_dns_addr "$addr" || {
+			json_error "invalid_remote_dns" "remote_dns contains an unsupported character: $addr"
+			return 1
+		}
+	done
+
+	CONCURRENT="$(settings_value concurrent "$INPUT")" || {
+		json_error "invalid_concurrent" "concurrent must be a single-line value"
+		return 1
+	}
+	if ! valid_uint_value "$CONCURRENT" || [ "$CONCURRENT" -lt 1 ] 2>/dev/null || [ "$CONCURRENT" -gt 32 ] 2>/dev/null; then
+		json_error "invalid_concurrent" "concurrent must be a number between 1 and 32"
+		return 1
+	fi
+
+	SELECTION="$(settings_value response_selection "$INPUT")" || {
+		json_error "invalid_response_selection" "response_selection must be a single-line value"
+		return 1
+	}
+	valid_response_selection_value "$SELECTION" || {
+		json_error "invalid_response_selection" "response_selection must be fastest, balanced, prefer_positive or consensus"
+		return 1
+	}
+
+	CACHE_ENABLED="$(input_bool cache_enabled "$INPUT")"
+	CACHE_SIZE="$(settings_value cache_size "$INPUT")" || {
+		json_error "invalid_cache_size" "cache_size must be a single-line value"
+		return 1
+	}
+	if ! valid_uint_value "$CACHE_SIZE" || [ "$CACHE_SIZE" -lt 64 ] 2>/dev/null || [ "$CACHE_SIZE" -gt 1048576 ] 2>/dev/null; then
+		json_error "invalid_cache_size" "cache_size must be a number between 64 and 1048576"
+		return 1
+	fi
+
+	ADBLOCK="$(input_bool adblock "$INPUT")"
+	API_PORT="$(settings_value api_port "$INPUT")" || {
+		json_error "invalid_api_port" "api_port must be a single-line value"
+		return 1
+	}
+	if ! valid_uint_value "$API_PORT" || [ "$API_PORT" -lt 1 ] 2>/dev/null || [ "$API_PORT" -gt 65535 ] 2>/dev/null; then
+		json_error "invalid_api_port" "api_port must be a number between 1 and 65535"
+		return 1
+	fi
+
+	if [ ! -x "$OXIDNS_BIN" ]; then
+		json_error "core_not_installed" "Install the OxiDNS core before applying DNS settings"
+		return 1
+	fi
+	if [ "$MODE" = "default" ] && [ ! -x "$GEN_SCRIPT" ]; then
+		json_error "generator_missing" "gen-default-config.sh not found; reinstall luci-app-oxidns"
+		return 1
+	fi
+
+	# default 模式：先渲染 + 校验，全部通过才写 UCI —— 校验失败时已保存的
+	# UCI 与运行中的服务都不受影响。
+	GEN_TMP=""
+	if [ "$MODE" = "default" ]; then
+		GEN_TMP="$(mktemp "$TMP_ROOT/oxidns-defaults.XXXXXX")"
+		GEN_ERR="$(mktemp "$TMP_ROOT/oxidns-defaults-err.XXXXXX")"
+		# env 桩逐项传参：不能用 `env $GEN_ENV`（无引号展开会把含空格的
+		# DNS 列表拆成多个参数，地址会变成要执行的命令）
+		if ! OXIDNS_GEN_FROM_ENV=1 \
+			OXIDNS_GEN_CONFIG_MODE=default \
+			OXIDNS_GEN_LISTEN_PORT="$LISTEN_PORT" \
+			OXIDNS_GEN_LOG_LEVEL="$LOG_LEVEL" \
+			OXIDNS_GEN_LOCAL_DNS="$LOCAL_DNS" \
+			OXIDNS_GEN_REMOTE_DNS="$REMOTE_DNS" \
+			OXIDNS_GEN_CONCURRENT="$CONCURRENT" \
+			OXIDNS_GEN_RESPONSE_SELECTION="$SELECTION" \
+			OXIDNS_GEN_CACHE_ENABLED="$CACHE_ENABLED" \
+			OXIDNS_GEN_CACHE_SIZE="$CACHE_SIZE" \
+			OXIDNS_GEN_ADBLOCK="$ADBLOCK" \
+			OXIDNS_GEN_API_PORT="$API_PORT" \
+			OXIDNS_GEN_RULES_DIR="$RULES_DIR" \
+			OXIDNS_GEN_GEO_DIR="${GEO_DIR:-$DEFAULT_GEO_DIR}" \
+			"$GEN_SCRIPT" > "$GEN_TMP" 2> "$GEN_ERR"; then
+			MSG="$(sed -n '1,4p' "$GEN_ERR")"
+			rm -f "$GEN_TMP" "$GEN_ERR"
+			json_error "render_failed" "${MSG:-config generation failed}"
+			return 1
+		fi
+		rm -f "$GEN_ERR"
+		mkdir -p "$WORKING_DIR"
+		if ! CHECK_OUT="$("$OXIDNS_BIN" check -c "$GEN_TMP" -d "$WORKING_DIR" 2>&1)"; then
+			rm -f "$GEN_TMP"
+			json_error "config_invalid" "$CHECK_OUT"
+			return 1
+		fi
+	fi
+
+	# 校验通过：写 UCI
+	if ! defaults_uci_write config_mode "$MODE" ||
+		! defaults_uci_write listen_port "$LISTEN_PORT" ||
+		! defaults_uci_write log_level "$LOG_LEVEL" ||
+		! defaults_uci_list_write local_dns "$LOCAL_DNS" ||
+		! defaults_uci_list_write remote_dns "$REMOTE_DNS" ||
+		! defaults_uci_write concurrent "$CONCURRENT" ||
+		! defaults_uci_write response_selection "$SELECTION" ||
+		! defaults_uci_write cache_enabled "$CACHE_ENABLED" ||
+		! defaults_uci_write cache_size "$CACHE_SIZE" ||
+		! defaults_uci_write adblock "$ADBLOCK" ||
+		! defaults_uci_write api_port "$API_PORT" ||
+		! uci commit oxidns; then
+		[ -n "$GEN_TMP" ] && rm -f "$GEN_TMP"
+		json_error "defaults_save_failed" "failed to persist settings to /etc/config/oxidns"
+		return 1
+	fi
+
+	# default 模式：产物原子落盘（渲染已在写 UCI 前完成，不依赖 UCI 状态）
+	if [ -n "$GEN_TMP" ]; then
+		mkdir -p "$RENDERED_CONFIG_DIR"
+		mv "$GEN_TMP" "$RENDERED_CONFIG" || {
+			json_error "defaults_save_failed" "settings saved, but failed to write $RENDERED_CONFIG"
+			return 1
+		}
+	fi
+
+	# 服务重启判定：模式切换必须重启（procd 启动参数里的 -c 路径变了）；
+	# default 模式下 running 时重启加载新渲染产物；custom 模式下配置文件内容
+	# 不受影响，已在运行的实例不动。
+	RESTARTED="no"
+	if [ "$OLD_CONFIG_MODE" != "$MODE" ] || { [ "$MODE" = "default" ] && service_running; }; then
+		INIT="$(init_script)"
+		if [ -x "$INIT" ] && service_running; then
+			SERVICE_OUT="$(mktemp "$TMP_ROOT/oxidns-service.XXXXXX")"
+			if "$INIT" restart > "$SERVICE_OUT" 2>&1; then
+				RESTARTED="yes"
+			else
+				MSG="$(read_error_detail_file "$SERVICE_OUT" 2>/dev/null || true)"
+				rm -f "$SERVICE_OUT"
+				json_error "service_restart_failed" "settings saved, but service restart failed: ${MSG:-restart failed}"
+				return 1
+			fi
+			rm -f "$SERVICE_OUT"
+		fi
+	fi
+
+	printf '{"ok":true,'
+	json_field_string config_mode "$MODE"
+	printf ',"restarted":'
+	json_string "$RESTARTED"
+	printf ',"message":'
+	json_string "DNS settings saved"
 	printf '}\n'
 }
 
@@ -3558,6 +3897,8 @@ case "${1:-}" in
 		printf '"config_read":{},'
 		printf '"config_validate":{"content":"string","content_chunk":"string","upload_id":"string","chunk_offset":"integer","chunk_newlines":"integer","chunk_bytes":"integer","done":"boolean"},'
 		printf '"config_save":{"content":"string","content_chunk":"string","upload_id":"string","chunk_offset":"integer","chunk_newlines":"integer","chunk_bytes":"integer","done":"boolean","base_mtime":"string","restart":"boolean"},'
+		printf '"defaults_get":{},'
+		printf '"defaults_save":{"config_mode":"string","listen_port":"string","log_level":"string","local_dns":"string","remote_dns":"string","concurrent":"string","response_selection":"string","cache_enabled":"boolean","cache_size":"string","adblock":"boolean","api_port":"string"},'
 		printf '"settings_read":{},'
 		printf '"settings_save":{"core_repository":"string","core_bundle":"string","config_path":"string","working_dir":"string","download_proxy":"string","github_token":"string","clear_download_proxy":"boolean","clear_github_token":"boolean"},'
 		printf '"rules_list":{},'
@@ -3620,6 +3961,12 @@ case "${1:-}" in
 				;;
 			config_save)
 				emit_config_save
+				;;
+			defaults_get)
+				emit_defaults_get
+				;;
+			defaults_save)
+				emit_defaults_save
 				;;
 			rules_list)
 				emit_rules_list

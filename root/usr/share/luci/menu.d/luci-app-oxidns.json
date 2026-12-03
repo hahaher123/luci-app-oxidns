@@ -9,6 +9,17 @@
 			"acl": [ "luci-app-oxidns" ]
 		}
 	},
+	"admin/services/oxidns/defaults": {
+		"title": "Basic Settings",
+		"order": 5,
+		"action": {
+			"type": "view",
+			"path": "oxidns/defaults"
+		},
+		"depends": {
+			"acl": [ "luci-app-oxidns" ]
+		}
+	},
 	"admin/services/oxidns/settings": {
 		"title": "Core & Settings",
 		"order": 10,

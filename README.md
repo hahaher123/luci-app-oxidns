@@ -21,7 +21,8 @@ apk add --allow-untrusted --no-network ./luci-i18n-oxidns-zh-cn-<版本>.apk
 
 | 页面 | 用途 |
 | --- | --- |
-| `Core & Settings` | 单页：运行状态表（内核字段 + LuCI 后端/开机自启/WebUI 入口，共用一张表）、服务启停、内核安装/更新/上传/修复/删除、内核源/代理/token/路径设置 |
+| `Basic Settings` | 配置来源切换 + 默认模板参数：`default` 模式由参数渲染 `/var/etc/oxidns/config.yaml`（监听端口、上下游 DNS、并发、响应选择、缓存、广告拦截、日志级别），规则文件 / geo 数据缺失时自动降级跳过对应分支；`custom` 模式沿用 `/etc/oxidns/config.yaml`（默认，行为与旧版一致），参数不生效 |
+| `Core & Settings` | 单页：运行状态表（内核字段 + 配置模式 + LuCI 后端/开机自启/WebUI 入口，共用一张表）、服务启停、内核安装/更新/上传/修复/删除、内核源/代理/token/路径设置 |
 | `DNS Hijack` | DNS 劫持开关（把局域网发往 53 端口的 DNS 请求重定向到本机 OxiDNS，目标端口自动读 config.yaml 或手工指定） |
 | `Configuration` | 查看、校验、保存配置文件 |
 | `Rule Files` | 编辑规则列表文件；定时重置学习文件 |
@@ -45,7 +46,8 @@ apk add --allow-untrusted --no-network ./luci-i18n-oxidns-zh-cn-<版本>.apk
 包版本高于上游，可直接覆盖升级；文案均已进 `po/`。
 
 1. **页面整合** —— 概览并入 `Core & Settings`（状态字段与内核状态共用一张表，消除重复）；DNS 劫持独立成 `DNS Hijack` 页。
-2. **新增 `Rule Files` 页** —— 横向标签页编辑规则文件（固定 7 项 + 目录内 `.txt` 自动追加），`Save` 写盘、`Save & Restart` 生效，带 mtime 冲突检测与写前备份。
-3. **日志页直读日志文件** —— 显示 config.yaml 中 `log.file` 指定的文件（未配置时退回 `logread`），UTC 时间戳换算成 `+08:00`，「清空」原地截断日志文件，无需重启。
-4. **配置页提示优化** —— 校验 / 保存结果按状态着色，区分 `Save` 与 `Save & Restart`，操作期间按钮禁用并保留真实错误文案。
-5. **内核更新（`Update Core`）** —— 已装内核时提供更新入口：并发查询 openwrt-oxidns 与官方仓库，取版本更高者；openwrt-oxidns 的 apk 走 `apk add`（校验 Release digest），其未覆盖的架构回落官方归档；两边都不高于当前版本则只提示，不降级重装。
+2. **新增 `Basic Settings` 页** —— 默认配置模板 + 参数化界面（参考 luci-app-mosdns）：`default` 模式由 UCI 参数渲染 `/var/etc/oxidns/config.yaml`，保存前先渲染 + `oxidns check` 校验，全部通过才落盘并按需重启，失败不影响现有配置与服务；`custom` 模式沿用用户自己的 config.yaml（升级后默认，零影响）。IPv6 上游自动加方括号规范化。
+3. **新增 `Rule Files` 页** —— 横向标签页编辑规则文件（固定 7 项 + 目录内 `.txt` 自动追加），`Save` 写盘、`Save & Restart` 生效，带 mtime 冲突检测与写前备份。
+4. **日志页直读日志文件** —— 显示 config.yaml 中 `log.file` 指定的文件（未配置时退回 `logread`），UTC 时间戳换算成 `+08:00`，「清空」原地截断日志文件，无需重启。
+5. **配置页提示优化** —— 校验 / 保存结果按状态着色，区分 `Save` 与 `Save & Restart`，操作期间按钮禁用并保留真实错误文案。
+6. **内核更新（`Update Core`）** —— 已装内核时提供更新入口：并发查询 openwrt-oxidns 与官方仓库，取版本更高者；openwrt-oxidns 的 apk 走 `apk add`（校验 Release digest），其未覆盖的架构回落官方归档；两边都不高于当前版本则只提示，不降级重装。
