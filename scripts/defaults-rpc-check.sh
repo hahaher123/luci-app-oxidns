@@ -14,6 +14,10 @@ set -u
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 RPC="$REPO/root/usr/libexec/rpcd/luci.oxidns"
 STUB="$REPO/tmp/rpc-stub-$$"
+# ubuntu-latest 只有 python3，本机 git-bash 只有 python：探测可用解释器
+PY="$(command -v python3 || command -v python)"
+[ -n "$PY" ] || { echo "no python/python3 available" >&2; exit 1; }
+
 mkdir -p "$STUB/bin" "$STUB/state" "$STUB/render"
 trap 'rm -rf "$STUB"' EXIT
 
@@ -93,7 +97,8 @@ for a in "$@"; do
 	esac
 done
 INPUT="$(cat)"
-python - "$KEY" "$INPUT" <<'PYEOF'
+PY="$(command -v python3 || command -v python)"
+"$PY" - "$KEY" "$INPUT" <<'PYEOF'
 import sys, json
 key = sys.argv[1]
 data = json.loads(sys.argv[2])
@@ -176,7 +181,7 @@ common_env
 # ---- 1. defaults_get ------------------------------------------------------
 OUT="$(echo '{}' | "$RPC" call defaults_get 2>&1)"
 check "get: exit 0" "$([ $? -eq 0 ] && echo 1 || echo 0)" "$OUT"
-CHECK="$(python - "$OUT" <<'PYEOF'
+CHECK="$("$PY" - "$OUT" <<'PYEOF'
 import sys, json
 try:
     d = json.loads(sys.argv[1])
@@ -198,7 +203,7 @@ check "get: geo geosite detected" "$(printf '%s' "$OUT" | grep -q '"geosite":tru
 # ---- 2. defaults_save(default) 合法输入 -----------------------------------
 INPUT='{"config_mode":"default","listen_port":"5335","log_level":"info","local_dns":"223.5.5.5 119.29.29.29","remote_dns":"tls://8.8.8.8","concurrent":"2","response_selection":"balanced","cache_enabled":true,"cache_size":"8192","adblock":true,"api_port":"9199"}'
 OUT="$(printf '%s' "$INPUT" | "$RPC" call defaults_save 2>&1)"
-CHECK="$(python - "$OUT" <<'PYEOF'
+CHECK="$("$PY" - "$OUT" <<'PYEOF'
 import sys, json
 try:
     d = json.loads(sys.argv[1])
@@ -236,7 +241,7 @@ mkdir -p "$STUB/render"
 printf 'previous-render\n' > "$STUB/render/config.yaml"
 IN='{"config_mode":"custom","listen_port":"5335","log_level":"info","local_dns":"223.5.5.5","remote_dns":"tls://8.8.8.8","concurrent":"2","response_selection":"balanced","cache_enabled":true,"cache_size":"8192","adblock":true,"api_port":"9199"}'
 OUT="$(printf '%s' "$IN" | "$RPC" call defaults_save 2>&1)"
-CHECK="$(python - "$OUT" <<'PYEOF'
+CHECK="$("$PY" - "$OUT" <<'PYEOF'
 import sys, json
 try:
     d = json.loads(sys.argv[1])

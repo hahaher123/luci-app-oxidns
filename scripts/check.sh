@@ -211,6 +211,15 @@ if grep -q 'stat -c %a' root/usr/libexec/rpcd/luci.oxidns; then
 	exit 1
 fi
 
+# rpcd defaults_save 直接执行 gen-default-config.sh（[ -x ] 判定）。本机
+# git-bash 的 Windows 语义对 644 也返回可执行，会掩盖问题；CI/设备（Linux）
+# 按真实 mode 判定，644 会报 generator_missing。执行位必须落在 git mode 里。
+gen_mode="$(git ls-files -s root/usr/libexec/oxidns/gen-default-config.sh | awk '{print $1}')"
+if [ "$gen_mode" != "100755" ]; then
+	echo "gen-default-config.sh 的 git mode 是 $gen_mode，必须是 100755（rpcd 直接执行它）；用 git update-index --chmod=+x 修" >&2
+	exit 1
+fi
+
 # 默认模板渲染回归（gen-default-config.sh + YAML 结构断言，秒级）
 node scripts/defaults-check.mjs
 
