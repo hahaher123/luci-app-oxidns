@@ -267,7 +267,7 @@ suite() {
 	if want portmode; then
 	printf '\n== 劫持端口来源：自动 / 手动 ==\n'
 
-	# --- manual：完全不读 config.yaml，直接用指定端口 ------------------- #
+	# --- manual：完全不读 custom.yaml，直接用指定端口 ------------------- #
 	new_store p1
 	uci_set "oxidns.main.config_path=$WORK/does-not-exist.yaml"
 	OUT="$(call hijack_save '{"enabled":true,"port_mode":"manual","port":"5354"}')"
@@ -277,7 +277,7 @@ suite() {
 	expect "手动：family=any 仍带着" "$(uci_get firewall.oxidns_hijack.family)" "any"
 	has "手动：状态 port_mode=manual" "$OUT" '"port_mode":"manual"'
 	has "手动：状态 manual_port=5354" "$OUT" '"manual_port":5354'
-	has "★ 手动：config.yaml 不存在也能建段" "$OUT" '"enabled":1'
+	has "★ 手动：custom.yaml 不存在也能建段" "$OUT" '"enabled":1'
 	expect "手动：设置已落盘" "$(uci_get oxidns.main.hijack_port)" "5354"
 	expect "手动：模式已落盘" "$(uci_get oxidns.main.hijack_port_mode)" "manual"
 	fi
@@ -300,14 +300,14 @@ suite() {
 	if want portauto; then
 	printf '\n== 劫持端口来源：切回自动 ==\n'
 
-	# --- auto：回到 config.yaml，并清掉遗留手填值 ----------------------- #
+	# --- auto：回到 custom.yaml，并清掉遗留手填值 ----------------------- #
 	new_store p2
 	uci_set "oxidns.main.config_path=$(config_yaml 5335 5336)"
 	uci_set "oxidns.main.hijack_port_mode=manual"
 	uci_set "oxidns.main.hijack_port=9999"
 	OUT="$(call hijack_save '{"enabled":true,"port_mode":"auto"}')"
-	expect "切回自动：udp 段端口来自 config.yaml" "$(uci_get firewall.oxidns_hijack_udp.dest_port)" "5335"
-	expect "切回自动：tcp 段端口来自 config.yaml" "$(uci_get firewall.oxidns_hijack_tcp.dest_port)" "5336"
+	expect "切回自动：udp 段端口来自 custom.yaml" "$(uci_get firewall.oxidns_hijack_udp.dest_port)" "5335"
+	expect "切回自动：tcp 段端口来自 custom.yaml" "$(uci_get firewall.oxidns_hijack_tcp.dest_port)" "5336"
 	expect "切回自动：手填值已清除" "$(uci_get oxidns.main.hijack_port)" ""
 	expect "切回自动：模式已清除" "$(uci_get oxidns.main.hijack_port_mode)" ""
 	has "切回自动：状态 port_mode=auto" "$OUT" '"port_mode":"auto"'
@@ -484,10 +484,10 @@ if [ "$INJECT" = "1" ]; then
 		inject "迁移无条件覆盖用户设置" "$BACKEND_DEFAULT" "$WORK/postinst-forced.sh" migration forced
 	fi
 
-	# 6) manual 分支失效 ⇒ 手动模式退回读 config.yaml（配的端口被无视）
+	# 6) manual 分支失效 ⇒ 手动模式退回读 custom.yaml（配的端口被无视）
 	if mutate "$BACKEND_DEFAULT" "$WORK/backend-nomanual" \
 		's/HIJACK_PORT_MODE:-auto}" = "manual"/HIJACK_PORT_MODE:-auto}" = "never"/'; then
-		inject "manual 分支失效（仍读 config.yaml）" "$WORK/backend-nomanual" "-" portmode nomanual
+		inject "manual 分支失效（仍读 custom.yaml）" "$WORK/backend-nomanual" "-" portmode nomanual
 	fi
 
 	# 7) 去掉端口范围校验 ⇒ 0 / 65536 会被当成合法端口

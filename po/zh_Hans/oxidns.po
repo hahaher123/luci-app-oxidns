@@ -495,9 +495,6 @@ msgstr "校验 release 摘要"
 msgid "Version"
 msgstr "版本"
 
-msgid "View the OxiDNS log file configured in config.yaml (log.file). Timestamps are shown in UTC+8. Clearing truncates the log file on the device."
-msgstr "查看 config.yaml 中 log.file 指定的 OxiDNS 日志文件。时间戳按东八区（UTC+8）显示。「清空」会截断设备上的日志文件。"
-
 msgid "Waiting for command output..."
 msgstr "正在等待命令输出..."
 
@@ -528,17 +525,11 @@ msgstr "请输入 1 到 65535 之间的端口号。"
 msgid "No target port available (source: %s)."
 msgstr "没有可用的目标端口（来源：%s）。"
 
-msgid "Read the port from config.yaml automatically"
-msgstr "自动从 config.yaml 读取端口"
-
 msgid "UDP port %s, TCP port %s"
 msgstr "UDP 端口 %s，TCP 端口 %s"
 
 msgid "Use a manual port"
 msgstr "手动指定端口"
-
-msgid "from config.yaml"
-msgstr "从 config.yaml"
 
 msgid "manual"
 msgstr "手动"
@@ -632,12 +623,6 @@ msgstr "配置来源"
 
 msgid "Default template (rendered from the parameters below)"
 msgstr "默认模板（由下方参数渲染生成）"
-
-msgid "Custom config file (/etc/oxidns/config.yaml)"
-msgstr "自定义配置文件（/etc/oxidns/config.yaml）"
-
-msgid "Custom mode: edit /etc/oxidns/config.yaml on the Configuration page. The parameters below are not used."
-msgstr "自定义模式：请在「配置修改」页编辑 /etc/oxidns/config.yaml，下方参数不生效。"
 
 msgid "Listener"
 msgstr "监听"
@@ -749,3 +734,18 @@ msgstr "默认模板"
 
 msgid "custom config"
 msgstr "自定义配置"
+
+msgid "Custom config file (/etc/oxidns/custom.yaml)"
+msgstr "自定义配置文件（/etc/oxidns/custom.yaml）"
+
+msgid "Custom mode: edit /etc/oxidns/custom.yaml on the Configuration page. The parameters below are not used."
+msgstr "自定义模式：请在「配置修改」页编辑 /etc/oxidns/custom.yaml，下方参数不生效。"
+
+msgid "from custom.yaml"
+msgstr "从 custom.yaml"
+
+msgid "Read the port from custom.yaml automatically"
+msgstr "自动从 custom.yaml 读取端口"
+
+msgid "View the OxiDNS log file configured in custom.yaml (log.file). Timestamps are shown in UTC+8. Clearing truncates the log file on the device."
+msgstr "查看 custom.yaml 中 log.file 指定的 OxiDNS 日志文件。时间戳按东八区（UTC+8）显示。「清空」会截断设备上的日志文件。"

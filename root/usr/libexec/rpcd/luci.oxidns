@@ -7,7 +7,9 @@ UCI_SECTION="main"
 OXIDNS_BIN="${OXIDNS_RPC_BIN:-/usr/bin/oxidns}"
 WEBUI_DIR="/usr/share/oxidns/webui"
 TARGETS_FILE="${OXIDNS_TARGETS_FILE:-/usr/share/oxidns/targets.json}"
-DEFAULT_CONFIG_PATH="/etc/oxidns/config.yaml"
+# custom 模式用户配置：custom.yaml（default 模板产物是 /var/etc/oxidns/config.yaml，
+# 两者刻意用不同文件名避免误编辑；旧 config.yaml 由 postinst 迁移，见 Makefile）
+DEFAULT_CONFIG_PATH="/etc/oxidns/custom.yaml"
 DEFAULT_WORKING_DIR="/var/lib/oxidns"
 DEFAULT_RULES_DIR="/etc/oxidns/rule"
 DEFAULT_SERVICE_NAME="oxidns"
@@ -311,7 +313,7 @@ load_settings() {
 	WORKING_DIR="$(uci_get working_dir "$DEFAULT_WORKING_DIR")"
 	RULES_DIR="$(uci_get rules_dir "$DEFAULT_RULES_DIR")"
 	CORE_REPOSITORY="$(uci_get core_repository "$DEFAULT_CORE_REPOSITORY")"
-	# 配置模式：custom = 用户自管 config.yaml（缺省，升级零影响）；
+	# 配置模式：custom = 用户自管 custom.yaml（缺省，升级零影响）；
 	#           default = LuCI 参数化模板，生效配置是 /var/etc/oxidns/config.yaml 渲染产物。
 	CONFIG_MODE="$(uci_get config_mode "custom")"
 	case "$CONFIG_MODE" in
@@ -321,7 +323,7 @@ load_settings() {
 	CORE_BUNDLE="$(uci_get core_bundle "$DEFAULT_CORE_BUNDLE")"
 	DOWNLOAD_PROXY="$(uci_get download_proxy '')"
 	GITHUB_TOKEN="$(uci_get github_token '')"
-	# 劫持目标端口的来源：auto = 从 config.yaml 的 udp_server/tcp_server 解析；
+	# 劫持目标端口的来源：auto = 从 custom.yaml 的 udp_server/tcp_server 解析；
 	# manual = 用 hijack_port 里用户填的值（配置里的监听端口可能被反代或端口映射
 	# 改写，和真正想劫持到的端口不是一回事）。
 	HIJACK_PORT_MODE="$(uci_get hijack_port_mode auto)"
@@ -396,7 +398,7 @@ config_log_file() {
 	' "$CONFIG_PATH" | yaml_scalar_clean
 }
 
-# 解析 config.yaml 里 plugins 列表的 udp_server / tcp_server 监听地址。
+# 解析 custom.yaml 里 plugins 列表的 udp_server / tcp_server 监听地址。
 # 每类取第一个，输出形如 "udp_server :5335" / "tcp_server :53"，未配置的不输出。
 config_dns_listen() {
 	[ -r "$CONFIG_PATH" ] || return 1
@@ -447,12 +449,12 @@ hijack_port_of_listen() {
 	printf '%s' "$PORT"
 }
 
-# 从 config.yaml 解析 DNS 监听端口 → DNS_UDP_PORT / DNS_TCP_PORT（解析不到为空）
+# 从 custom.yaml 解析 DNS 监听端口 → DNS_UDP_PORT / DNS_TCP_PORT（解析不到为空）
 # 注意：这里用 awk 匹配即 exit 取首行，不用 "sed | head"——MSYS 下该组合会随机死锁。
 #
 # 端口来源由 UCI 的 hijack_port_mode 决定：
-#   auto   —— 解析 config.yaml（下面这段）
-#   manual —— 直接用 hijack_port，不碰 config.yaml（TCP/UDP 同端口）
+#   auto   —— 解析 custom.yaml（下面这段）
+#   manual —— 直接用 hijack_port，不碰 custom.yaml（TCP/UDP 同端口）
 resolve_dns_ports() {
 	DNS_UDP_PORT=""
 	DNS_TCP_PORT=""
@@ -475,7 +477,7 @@ resolve_dns_ports() {
 	return 0
 }
 
-# 日志文件解析：config.yaml 的 log.file（相对路径按上游语义基于 working_dir 展开）；
+# 日志文件解析：custom.yaml 的 log.file（相对路径按上游语义基于 working_dir 展开）；
 # 未配置时退回默认路径 /var/log/oxidns.log
 resolve_log_file() {
 	load_settings
@@ -1033,7 +1035,7 @@ emit_hijack_save() {
 		if [ "$HIJACK_PORT_MODE" = "manual" ]; then
 			json_error "no_dns_listen" "manual hijack port is unusable"
 		else
-			json_error "no_dns_listen" "could not resolve a udp_server/tcp_server listen port from config.yaml"
+			json_error "no_dns_listen" "could not resolve a udp_server/tcp_server listen port from custom.yaml"
 		fi
 		return 1
 	fi
@@ -1602,7 +1604,7 @@ emit_config_save() {
 	mkdir -p "$(dirname "$CONFIG_PATH")"
 	if [ -e "$CONFIG_PATH" ]; then
 		mkdir -p "$WORKING_DIR/config-backups"
-		cp "$CONFIG_PATH" "$WORKING_DIR/config-backups/config.yaml.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
+		cp "$CONFIG_PATH" "$WORKING_DIR/config-backups/custom.yaml.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
 	fi
 	mv "$UPLOAD_FILE" "$CONFIG_PATH"
 

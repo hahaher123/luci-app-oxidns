@@ -8,7 +8,7 @@
  *
  * config_mode=default：参数渲染为 /var/etc/oxidns/config.yaml 后启动，
  * 规则文件 / geo 数据缺失时由 gen-default-config.sh 自动降级跳过对应分支；
- * config_mode=custom：沿用 /etc/oxidns/config.yaml（Configuration 页编辑），
+ * config_mode=custom：沿用 /etc/oxidns/custom.yaml（Configuration 页编辑），
  * 升级用户的缺省模式，行为与旧版本完全一致。
  *
  * 保存走 defaults_save：default 模式先渲染 + oxidns check 全部通过才落盘
@@ -335,14 +335,14 @@ return view.extend({
 				radio('oxidns-def-mode-default', 'default',
 					_('Default template (rendered from the parameters below)'), state.config_mode === 'default'),
 				radio('oxidns-def-mode-custom', 'custom',
-					_('Custom config file (/etc/oxidns/config.yaml)'),
+					_('Custom config file (/etc/oxidns/custom.yaml)'),
 					state.config_mode !== 'default'),
 
 				E('div', {
 					'id': 'oxidns-def-custom-hint',
 					'class': 'alert-message info',
 					'style': 'margin: .75em 0; display: %s;'.format(isDefault ? 'none' : 'block')
-				}, _('Custom mode: edit /etc/oxidns/config.yaml on the Configuration page. The parameters below are not used.')),
+				}, _('Custom mode: edit /etc/oxidns/custom.yaml on the Configuration page. The parameters below are not used.')),
 
 				E('div', {
 					'id': 'oxidns-def-params',

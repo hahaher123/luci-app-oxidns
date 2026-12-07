@@ -8,7 +8,7 @@
  * DNS 劫持独立页（2026-11 从 overview.js 拆出）。
  *
  * 把局域网发往 53 端口的 DNS 请求（TCP/UDP、IPv4/IPv6）重定向到本机
- * OxiDNS 监听端口。目标端口可自动读 config.yaml 或手工指定，实现为 fw4
+ * OxiDNS 监听端口。目标端口可自动读 custom.yaml（用户配置文件）或手工指定，实现为 fw4
  * firewall redirect，路由器自身的查询不受影响。
  */
 
@@ -78,7 +78,7 @@ function coreInstalled(status) {
 function hijackPortText(hijack) {
 	var source = (hijack && hijack.port_mode === 'manual')
 		? _('manual')
-		: _('from config.yaml');
+		: _('from custom.yaml');
 
 	if (!hijack || (hijack.udp_port == null && hijack.tcp_port == null))
 		return _('No target port available (source: %s).').format(source);
@@ -276,7 +276,7 @@ return view.extend({
 							'style': 'margin-right: .5em;',
 							'change': function() { syncHijackPortInput(); }
 						}),
-						_('Read the port from config.yaml automatically')
+						_('Read the port from custom.yaml automatically')
 					]),
 					E('label', { 'style': 'display: block;' }, [
 						E('input', {

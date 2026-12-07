@@ -10,10 +10,13 @@
 #   TMPDIR=<工作区目录> sh scripts/check-all.sh   # 沙箱里避免 rm 被拦
 #
 # 沙箱提示（本机 WorkBuddy 环境，CI 的 Linux 无这些问题）：
-#   1) safe-delete shim 拦 /tmp 下的 rm ⇒ TMPDIR 设到工作区；
+#   1) safe-delete shim 拦 /tmp 下的 rm ⇒ TMPDIR 设到工作区；同一轮次内删除数量
+#      还会触发「批量删除阈值」而拒绝递归删除 ⇒ 各脚本的临时目录清理已做容错，
+#      清理失败不影响检查判定（否则长轮次会把套件误判成失败）；
 #   2) 沙箱禁创建 symlink，而 integration-check 用 ln -s 造「进度日志符号链接」
 #      和「不安全上传」测试桩 ⇒ 该脚本在本机必然失败（CI 上正常）。
-#   所以本地能可靠跑的是 check.sh；三个慢脚本以 CI 结果为准。
+#   所以本地能可靠跑的是 check.sh + hijack-check + core-update-check；
+#   integration-check 以 CI 结果为准。
 
 set -eu
 

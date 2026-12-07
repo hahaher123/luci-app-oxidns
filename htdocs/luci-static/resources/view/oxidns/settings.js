@@ -446,7 +446,7 @@ function saveSettings() {
 	var payload = {
 		core_repository: field('oxidns-setting-core-repository') || 'svenshi/oxidns',
 		core_bundle: field('oxidns-setting-core-bundle') || 'full',
-		config_path: field('oxidns-setting-config-path') || '/etc/oxidns/config.yaml',
+		config_path: field('oxidns-setting-config-path') || '/etc/oxidns/custom.yaml',
 		working_dir: field('oxidns-setting-working-dir') || '/var/lib/oxidns',
 		download_proxy: field('oxidns-setting-download-proxy'),
 		github_token: field('oxidns-setting-github-token'),
@@ -500,7 +500,7 @@ function saveSettings() {
 /* ------------------------------------------------------------ 区块渲染 */
 
 // 当前配置来源：default=渲染的默认模板（/var/etc/oxidns/config.yaml），
-// custom=用户自己的 config.yaml（缺省，行为与旧版一致）
+// custom=用户自己的 custom.yaml（缺省，行为与旧版一致）
 function configModeText(status) {
 	if (status.config_mode === 'default')
 		return E('span', { 'class': 'label label-info' }, _('default template'));
@@ -542,7 +542,7 @@ function settingsSection(settings) {
 		E('div', { 'class': 'table cbi-section-table' }, [
 			row(_('Core repository'), textInput('oxidns-setting-core-repository', settings.core_repository || 'svenshi/oxidns')),
 			row(_('Core bundle'), bundleSelect('oxidns-setting-core-bundle', settings.core_bundle || 'full')),
-			row(_('Config path'), textInput('oxidns-setting-config-path', settings.config_path || '/etc/oxidns/config.yaml')),
+			row(_('Config path'), textInput('oxidns-setting-config-path', settings.config_path || '/etc/oxidns/custom.yaml')),
 			row(_('Working directory'), textInput('oxidns-setting-working-dir', settings.working_dir || '/var/lib/oxidns')),
 			row(_('Download proxy'), secretSettingInput(
 				textInput('oxidns-setting-download-proxy', settings.download_proxy || '', false, _('Example: http://127.0.0.1:7890')),

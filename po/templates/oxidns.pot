@@ -486,9 +486,6 @@ msgstr ""
 msgid "Version"
 msgstr ""
 
-msgid "View the OxiDNS log file configured in config.yaml (log.file). Timestamps are shown in UTC+8. Clearing truncates the log file on the device."
-msgstr ""
-
 msgid "Waiting for command output..."
 msgstr ""
 
@@ -519,16 +516,10 @@ msgstr ""
 msgid "No target port available (source: %s)."
 msgstr ""
 
-msgid "Read the port from config.yaml automatically"
-msgstr ""
-
 msgid "UDP port %s, TCP port %s"
 msgstr ""
 
 msgid "Use a manual port"
-msgstr ""
-
-msgid "from config.yaml"
 msgstr ""
 
 msgid "manual"
@@ -622,12 +613,6 @@ msgid "Config source"
 msgstr ""
 
 msgid "Default template (rendered from the parameters below)"
-msgstr ""
-
-msgid "Custom config file (/etc/oxidns/config.yaml)"
-msgstr ""
-
-msgid "Custom mode: edit /etc/oxidns/config.yaml on the Configuration page. The parameters below are not used."
 msgstr ""
 
 msgid "Listener"
@@ -739,4 +724,19 @@ msgid "default template"
 msgstr ""
 
 msgid "custom config"
+msgstr ""
+
+msgid "Custom config file (/etc/oxidns/custom.yaml)"
+msgstr ""
+
+msgid "Custom mode: edit /etc/oxidns/custom.yaml on the Configuration page. The parameters below are not used."
+msgstr ""
+
+msgid "from custom.yaml"
+msgstr ""
+
+msgid "Read the port from custom.yaml automatically"
+msgstr ""
+
+msgid "View the OxiDNS log file configured in custom.yaml (log.file). Timestamps are shown in UTC+8. Clearing truncates the log file on the device."
 msgstr ""

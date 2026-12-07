@@ -220,8 +220,37 @@ if [ "$gen_mode" != "100755" ]; then
 	exit 1
 fi
 
+# ---- 双配置文件命名契约（1.5+）--------------------------------------
+# custom 模式用户配置用 custom.yaml，default 模板产物用 config.yaml，
+# 两者刻意不同名，避免误把渲染产物当用户配置编辑。任一被改回同名
+# （例如图省事把 DEFAULT_CONFIG_PATH 改回 config.yaml）就报错。
+cfg_ok=1
+grep -q 'DEFAULT_CONFIG_PATH="/etc/oxidns/custom.yaml"' root/etc/init.d/oxidns || {
+	echo 'init.d: DEFAULT_CONFIG_PATH 必须是 /etc/oxidns/custom.yaml' >&2; cfg_ok=0; }
+grep -q 'DEFAULT_CONFIG_PATH="/etc/oxidns/custom.yaml"' root/usr/libexec/rpcd/luci.oxidns || {
+	echo 'rpcd: DEFAULT_CONFIG_PATH 必须是 /etc/oxidns/custom.yaml' >&2; cfg_ok=0; }
+grep -q "option config_path '/etc/oxidns/custom.yaml'" root/etc/config/oxidns || {
+	echo 'UCI 默认 config_path 必须是 /etc/oxidns/custom.yaml' >&2; cfg_ok=0; }
+grep -q 'RENDERED_CONFIG="$RENDERED_CONFIG_DIR/config.yaml"' root/etc/init.d/oxidns || {
+	echo 'default 模板产物必须仍叫 config.yaml（/var/etc/oxidns/config.yaml）' >&2; cfg_ok=0; }
+grep -q 'migrate-config-path.sh' Makefile || {
+	echo 'Makefile postinst 未调用 migrate-config-path.sh（老用户 UCI 指向旧文件，改名后会启动失败）' >&2; cfg_ok=0; }
+mig_mode="$(git ls-files -s root/usr/libexec/oxidns/migrate-config-path.sh | awk '{print $1}')"
+if [ "$mig_mode" != "100755" ]; then
+	echo "migrate-config-path.sh 的 git mode 是 $mig_mode，必须是 100755（postinst 直接执行）；用 git update-index --chmod=+x 修" >&2; cfg_ok=0; fi
+grep -q 'cp "$LEGACY" "$CUSTOM"' root/usr/libexec/oxidns/migrate-config-path.sh || {
+	echo 'migrate-config-path.sh 缺少旧文件复制逻辑' >&2; cfg_ok=0; }
+# 注意排除 /var/etc/oxidns/config.yaml（default 渲染产物，名字就叫 config.yaml）
+if grep -rn '/etc/oxidns/config.yaml' htdocs/luci-static/resources/view/oxidns/*.js 2>/dev/null \
+	| grep -v '/var/etc/oxidns/config.yaml' | grep -q .; then
+	echo 'view JS 仍有 /etc/oxidns/config.yaml 引用（用户配置应为 custom.yaml）' >&2; cfg_ok=0; fi
+[ "$cfg_ok" = "1" ] || exit 1
+
 # 默认模板渲染回归（gen-default-config.sh + YAML 结构断言，秒级）
 node scripts/defaults-check.mjs
 
 # rpcd defaults_get/defaults_save 契约（uci/jsonfilter/oxidns 全桩，秒级）
 bash scripts/defaults-rpc-check.sh
+
+# 配置改名迁移（config.yaml -> custom.yaml）的离线测试，跑真实迁移脚本
+bash scripts/migrate-config-path-check.sh

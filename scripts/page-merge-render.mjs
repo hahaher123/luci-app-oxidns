@@ -129,7 +129,7 @@ const data = {
 	settings: {
 		core_repository: 'openwrt-oxidns',
 		core_bundle: 'full',
-		config_path: '/etc/oxidns/config.yaml',
+		config_path: '/etc/oxidns/custom.yaml',
 		working_dir: '/var/lib/oxidns',
 		download_proxy: '',
 		download_proxy_set: false,
@@ -138,7 +138,7 @@ const data = {
 	status: {
 		core: { installed: true, version: '1.6.1-r5', bundle: 'full', target: 'x86_64', binary_path: '/usr/bin/oxidns' },
 		service_status: { running: true },
-		config_path: '/etc/oxidns/config.yaml',
+		config_path: '/etc/oxidns/custom.yaml',
 		working_dir: '/var/lib/oxidns'
 	}
 };

@@ -5,7 +5,10 @@ START=90
 STOP=10
 
 PROG="/usr/bin/oxidns"
-DEFAULT_CONFIG_PATH="/etc/oxidns/config.yaml"
+# custom 模式的配置文件：custom.yaml（与 default 模板产物 config.yaml 区分，
+# 避免误把渲染产物当成用户配置编辑）。旧版本用 config.yaml，升级时由 postinst
+# 迁移到 custom.yaml 并更新 UCI；旧文件保留作备份。
+DEFAULT_CONFIG_PATH="/etc/oxidns/custom.yaml"
 DEFAULT_WORKING_DIR="/var/lib/oxidns"
 # 默认配置模板渲染脚本与产物落点。产物放 /var/etc（tmpfs，仿 mosdns 的
 # /var/etc/mosdns.json 惯例）：每次启动重渲染，重启即失效，不占 ROM。
@@ -42,7 +45,7 @@ load_oxidns_settings() {
 	config_load oxidns
 	config_get CONFIG_PATH main config_path "$DEFAULT_CONFIG_PATH"
 	config_get WORKING_DIR main working_dir "$DEFAULT_WORKING_DIR"
-	# 配置模式：custom = 用户自管 config.yaml（默认，升级零影响）；
+	# 配置模式：custom = 用户自管 custom.yaml（默认，升级零影响）；
 	#           default = LuCI 参数化模板，生效配置是渲染产物 RENDERED_CONFIG。
 	config_get CONFIG_MODE main config_mode "custom"
 	case "$CONFIG_MODE" in

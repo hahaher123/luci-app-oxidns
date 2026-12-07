@@ -77,7 +77,13 @@ const BASE = { OXIDNS_GEN_CONFIG_MODE: 'default' };
 		check(`minimal: no ${absent}`, !out.stdout.includes(`tag: ${absent}`));
 	check('minimal: seq_resolve falls to remote', /- exec: \$forward_remote\s+- exec: accept/.test(out.stdout));
 	check('minimal: upstream default', out.stdout.includes('addr: "223.5.5.5"') && out.stdout.includes('addr: "tls://8.8.8.8"'));
-	rmSync(dir, { recursive: true, force: true });
+	// 清理临时目录：失败不算检查失败（本机沙箱 safe-delete shim 会按轮次批量阈值拒绝
+	// 递归删除；CI/Linux 无此限制）。只做尽力清理，不影响断言结果。
+	try {
+		rmSync(dir, { recursive: true, force: true });
+	} catch (err) {
+		console.log(`note  temp cleanup skipped: ${err && err.code ? err.code : 'error'}`);
+	}
 }
 
 // ---- 2. 完整场景 --------------------------------------------------------
@@ -121,7 +127,13 @@ const BASE = { OXIDNS_GEN_CONFIG_MODE: 'default' };
 	check('full: ipv6 local bracketed', out.stdout.includes('addr: "udp://[2409:8062:2000:1::1]"'));
 	check('full: ipv6 remote bracketed', out.stdout.includes('addr: "udp://[2409:8062:2000:1::2]"'));
 	check('full: scheme preserved', out.stdout.includes('addr: "tls://dns.alidns.com/dns-query"'));
-	rmSync(dir, { recursive: true, force: true });
+	// 清理临时目录：失败不算检查失败（本机沙箱 safe-delete shim 会按轮次批量阈值拒绝
+	// 递归删除；CI/Linux 无此限制）。只做尽力清理，不影响断言结果。
+	try {
+		rmSync(dir, { recursive: true, force: true });
+	} catch (err) {
+		console.log(`note  temp cleanup skipped: ${err && err.code ? err.code : 'error'}`);
+	}
 }
 
 // ---- 3. 参数回退 --------------------------------------------------------
@@ -144,7 +156,13 @@ const BASE = { OXIDNS_GEN_CONFIG_MODE: 'default' };
 	check('fallback: port -> 5335', out.stdout.includes('listen: ":5335"'));
 	check('fallback: log -> info', out.stdout.includes('level: info'));
 	check('fallback: cache_size clamped to min 64', out.stdout.includes('size: 64'));
-	rmSync(dir, { recursive: true, force: true });
+	// 清理临时目录：失败不算检查失败（本机沙箱 safe-delete shim 会按轮次批量阈值拒绝
+	// 递归删除；CI/Linux 无此限制）。只做尽力清理，不影响断言结果。
+	try {
+		rmSync(dir, { recursive: true, force: true });
+	} catch (err) {
+		console.log(`note  temp cleanup skipped: ${err && err.code ? err.code : 'error'}`);
+	}
 }
 
 // ---- 4. custom 模式拒绝渲染 --------------------------------------------
@@ -179,7 +197,13 @@ print("yaml-parse ok")`;
 	} else {
 		console.log('skip  yaml: parses (no pyyaml available)');
 	}
-	rmSync(dir, { recursive: true, force: true });
+	// 清理临时目录：失败不算检查失败（本机沙箱 safe-delete shim 会按轮次批量阈值拒绝
+	// 递归删除；CI/Linux 无此限制）。只做尽力清理，不影响断言结果。
+	try {
+		rmSync(dir, { recursive: true, force: true });
+	} catch (err) {
+		console.log(`note  temp cleanup skipped: ${err && err.code ? err.code : 'error'}`);
+	}
 }
 
 if (failures > 0) {

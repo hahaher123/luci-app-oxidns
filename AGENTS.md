@@ -8,7 +8,7 @@ This repository does not contain the OxiDNS Rust core source code, and it does n
 
 ## Main Responsibilities
 
-- LuCI pages: `Basic Settings` (config source switch: default template rendered from UCI params to `/var/etc/oxidns/config.yaml` via `root/usr/libexec/oxidns/gen-default-config.sh`, or custom `/etc/oxidns/config.yaml` — the upgrade-safe default), `Core & Settings` (merged status table incl. config mode + core binary management + settings), `DNS Hijack`, configuration, rule file editing, geo data, and logs. The former `Overview` / `Core` pages were merged into `Core & Settings`; DNS hijack became its own page.
+- LuCI pages: `Basic Settings` (config source switch: default template rendered from UCI params to `/var/etc/oxidns/config.yaml` via `root/usr/libexec/oxidns/gen-default-config.sh`, or custom `/etc/oxidns/custom.yaml` — the upgrade-safe default), `Core & Settings` (merged status table incl. config mode + core binary management + settings), `DNS Hijack`, configuration, rule file editing, geo data, and logs. The former `Overview` / `Core` pages were merged into `Core & Settings`; DNS hijack became its own page.
 - rpcd backend: status, service control, boot enablement, core install/reinstall/upload/remove actions, config read/write/validate, defaults get/save (mode + template params; save renders + validates before persisting), rule file read/write, log access, and LuCI integration settings.
 - Target mapping contract files used to align supported OpenWrt architectures with OxiDNS release targets.
 - LuCI package builds: released artifacts are compiled by the official OpenWrt SDK (`.github/workflows/build-packages.yml`) into the apk-tools 3 ADB container format used by OpenWrt 25.12, so devices and the official ImageBuilder can consume them directly. `scripts/build-luci-package.sh` can still produce `ipk` and apk-tools 2.x style `.apk` locally for offline testing, but that output is not the release format and must not be used to assemble ImageBuilder images.
@@ -54,7 +54,7 @@ scripts/check-all.sh
 # and note integration-check's symlink test cannot run under the sandbox (CI only).
 # release-check.sh no longer builds; point it at a dist directory holding SDK-built
 # artifacts (see .github/workflows/build-packages.yml).
-scripts/release-check.sh v1.3-r4 dist
+scripts/release-check.sh v1.5-r1 dist
 ```
 
 ## Commit Notes

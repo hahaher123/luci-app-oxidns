@@ -1,8 +1,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-oxidns
-PKG_VERSION:=1.4
-PKG_RELEASE:=2
+PKG_VERSION:=1.5
+PKG_RELEASE:=1
 
 PKG_LICENSE:=GPL-3.0-or-later
 PKG_MAINTAINER:=Sven Shi <isvenshi@gmail.com>
@@ -22,6 +22,10 @@ fi
 if [ -x /etc/init.d/rpcd ]; then
 	/etc/init.d/rpcd restart >/dev/null 2>&1 || true
 fi
+# 1.5-r1：custom 模式配置文件由 config.yaml 改名为 custom.yaml（与 default
+# 模板产物 /var/etc/oxidns/config.yaml 区分）。迁移逻辑在独立脚本里，便于
+# 离线测试；失败不中断升级（脚本自己吞错并 exit 0）。
+[ -x /usr/libexec/oxidns/migrate-config-path.sh ] && /usr/libexec/oxidns/migrate-config-path.sh >/dev/null 2>&1 || true
 # 0.1.5-r6 修 DNS 劫持漏掉 IPv6。
 #
 # fw4 对「没有 family」的 redirect 按 IPv4 兜底（fw4.uc 的 parse_redirect：

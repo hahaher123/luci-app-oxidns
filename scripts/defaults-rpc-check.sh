@@ -155,7 +155,7 @@ printf 'stub' > "$FIXTURE/geo/geosite.dat"
 seed_uci() {
 	cat > "$UCI_FILE" <<EOF
 oxidns.main.config_mode=custom
-oxidns.main.config_path=/etc/oxidns/config.yaml
+oxidns.main.config_path=/etc/oxidns/custom.yaml
 oxidns.main.rules_dir=$FIXTURE/rule
 oxidns.main.geo_dir=$FIXTURE/geo
 oxidns.main.working_dir=$STUB/state/workdir
